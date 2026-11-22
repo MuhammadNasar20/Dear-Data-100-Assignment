@@ -1,27 +1,29 @@
 # Dear-Data-100-Assignment
-IN1007 Creative Coding sketches and Dear Data 100 data
-// Dear Data 100 | Week 4.5 sketch: purple light, diamond frames and sparks
-// Data: minutes spent writing a book, Monday to Friday (placeholder numbers).
+//IN1007 Creative Coding sketches and Dear Data 100 data
+// Dear Data 100 | Week 6 sketch: each new day is split into morning, afternoon and evening, and a light falls down through the diamond. To help create a digital effect
+// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 6 (placeholder numbers), 40 data items.
 // Inspiration: Generative Design by Bohnacker, Gross, Laub and Lazzeroni
 // (http://www.generative-gestaltung.de/2/), especially the glowing line work of P_2_2_4_01.
 
 // MEDIA (sounds): loads the Sound library so the sketch can make noise.
 import processing.sound.*;
 
-// DATA: two arrays hold the weekday names and the minutes written on each of the 25 days.
+// DATA: weeks 1 to 5 have one value per day, and week 6 has three values per day (morning, afternoon, evening).
 String[] dayNames = {"Mon", "Tue", "Wed", "Thu", "Fri"};
-float[] minutes = {
-  15, 52, 138, 64, 58,
-  10, 71, 126, 47, 63,
-  22, 58, 152, 69, 41,
-  14, 66, 119, 55, 72,
-  18, 49, 144, 61, 67
+String[] partNames = {"morning", "afternoon", "evening"};
+float[][] minutes = {
+  {15}, {52}, {138}, {64}, {58},
+  {10}, {71}, {126}, {47}, {63},
+  {22}, {58}, {152}, {69}, {41},
+  {14}, {66}, {119}, {55}, {72},
+  {18}, {49}, {144}, {61}, {67},
+  {25, 120, 85}, {40, 150, 95}, {35, 165, 110}, {30, 140, 100}, {20, 130, 90}
 };
 
 // VARIABLES: these store the settings and the things the sketch needs to remember.
-int itemCount = 25;
-float boxSize = 56;
-float minGap = 115;
+int itemCount;
+float boxSize = 46;
+float minGap = 95;
 float[] xs;
 float[] ys;
 DayBox[] boxes;
@@ -39,6 +41,7 @@ void setup()
 {
   size(1200, 760);
   randomSeed(42);
+  itemCount = minutes.length;
   xs = new float[itemCount];
   ys = new float[itemCount];
   boxes = new DayBox[itemCount];
@@ -54,7 +57,7 @@ void setup()
     while (!placed && tries < 5000)
     {
       x = random(90, width - 90);
-      y = random(110, height - 90);
+      y = random(110, height - 110);
       placed = isFarEnough(x, y, i);
       tries = tries + 1;
     }
@@ -63,7 +66,7 @@ void setup()
     ys[i] = y;
   }
 
-  // CLASSES AND OBJECTS: this loop makes 25 DayBox objects, one for each day.
+  // CLASSES AND OBJECTS: this loop makes one DayBox object for each day.
   for (int i = 0; i < itemCount; i = i + 1)
   {
     boxes[i] = new DayBox(xs[i], ys[i], boxSize, minutes[i], i);
@@ -79,7 +82,7 @@ void setup()
 // SKETCHES: draw() runs about 60 times a second and redraws the whole picture.
 void draw()
 {
-  background(12, 10, 22);
+  background(0);
 
   String info = "Tap a box to hear thunder";
 
@@ -103,17 +106,17 @@ void draw()
   // INTERACTION: the glow from a tap fades away a little every frame.
   glow = glow * 0.93;
 
-  // DATA VISUALISATION: this writes the title, the info line and the credit on the screen.
+  // DATA VISUALISATION: this writes the title, the info line and the key on the screen.
   fill(210, 200, 240);
   textAlign(LEFT, CENTER);
   textSize(18);
-  text("Time spent writing a book: weeks 1 to 5", 30, 30);
+  text("Time spent writing a book: weeks 1 to 6 (" + countItems() + " data items)", 30, 30);
   textAlign(CENTER, CENTER);
   textSize(16);
   text(info, width / 2, height - 55);
   textAlign(LEFT, CENTER);
   textSize(12);
-  text("Brighter purple means a longer writing day. Inspired by Generative Design (generative-gestaltung.de).", 30, height - 25);
+  text("Week 6 boxes: top band morning, middle afternoon, bottom evening. Brighter purple means more minutes.", 30, height - 25);
 }
 
 // INTERACTION: this runs once per mouse click, finds the box that was clicked and plays the thunder.
@@ -130,7 +133,7 @@ void mousePressed()
   }
 }
 
-// MEDIA (sounds): this method plays a short crackle and a longer rumble, louder for longer writing days.
+// MEDIA (sounds): this method plays a short crackle and a longer rumble, louder for days with more minutes in total.
 void playThunder(float intensity)
 {
   crackEnv.play(crack, 0.001, 0.04, 0.5, 0.25);
@@ -150,6 +153,17 @@ boolean isFarEnough(float x, float y, int count)
   return true;
 }
 
+// METHODS: this method counts every data item, so a box with three values counts as three.
+int countItems()
+{
+  int total = 0;
+  for (int i = 0; i < minutes.length; i = i + 1)
+  {
+    total = total + minutes[i].length;
+  }
+  return total;
+}
+
 // METHODS: this method turns minutes into text, for example 138 becomes "2h 18m".
 String formatTime(float m)
 {
@@ -163,30 +177,39 @@ String formatTime(float m)
   return mins + "m";
 }
 
-// CLASSES AND OBJECTS: DayBox is the blueprint for one glowing box, and each object stores one day of data.
+// CLASSES AND OBJECTS: DayBox is the blueprint for one glowing box, and each object stores the minutes for one day.
 class DayBox
 {
   float x, y, side;
-  float minutes;
+  float[] parts;
+  float[] level;
+  float total;
   float intensity;
   int index;
   float phase;
   float[] sparkLength;
 
-  // CLASSES AND OBJECTS: the constructor runs when a box is created and fills in its values.
-  DayBox(float x, float y, float side, float minutes, int index)
+  // CLASSES AND OBJECTS: the constructor runs when a box is created and works out how bright each part of the day is.
+  DayBox(float x, float y, float side, float[] parts, int index)
   {
     this.x = x;
     this.y = y;
     this.side = side;
-    this.minutes = minutes;
+    this.parts = parts;
     this.index = index;
-    this.intensity = constrain(minutes / 150, 0.05, 1);
+    this.level = new float[parts.length];
+    this.total = 0;
+    for (int k = 0; k < parts.length; k = k + 1)
+    {
+      level[k] = constrain(parts[k] / 150, 0.05, 1);
+      total = total + parts[k];
+    }
+    this.intensity = constrain(total / 300, 0.05, 1);
     this.phase = random(TWO_PI);
     this.sparkLength = new float[14];
     for (int k = 0; k < sparkLength.length; k = k + 1)
     {
-      sparkLength[k] = random(10, 42);
+      sparkLength[k] = random(8, 30);
     }
   }
 
@@ -196,49 +219,90 @@ class DayBox
     return abs(px - x) < side * 0.9 && abs(py - y) < side * 0.9;
   }
 
-  // DATA: this method gives the day, week and time of this box, for example "Wed, week 3: 2h 32m".
+  // DATA: this method gives the day, week and times of this box, for example "Tue, week 6: morning 40m, afternoon 2h 30m, evening 1h 35m".
   String label()
   {
-    return dayNames[index % 5] + ", week " + (index / 5 + 1) + ": " + formatTime(minutes);
+    String result = dayNames[index % 5] + ", week " + (index / 5 + 1) + ": ";
+    if (parts.length == 1)
+    {
+      return result + formatTime(parts[0]);
+    }
+    for (int k = 0; k < parts.length; k = k + 1)
+    {
+      result = result + partNames[k] + " " + formatTime(parts[k]);
+      if (k < parts.length - 1)
+      {
+        result = result + ", ";
+      }
+    }
+    return result;
   }
 
-  // ART AND CREATIVITY: this method draws the glowing box, its diamond and its sparks, brighter for longer days.
+  // ART AND CREATIVITY: this method draws the glowing bands, the falling light, the square, the diamond and the sparks.
   void display(float extra)
   {
     float pulse = 0.85 + 0.15 * sin(frameCount * 0.04 + phase);
-    float level = min(1, intensity * pulse + extra);
-    color tint = lerpColor(color(70, 20, 140), color(235, 150, 255), level);
+    float avg = total / (150 * parts.length);
+    float boxLevel = min(1, constrain(avg, 0.05, 1) * pulse + extra);
+    color tint = lerpColor(color(70, 20, 140), color(235, 150, 255), boxLevel);
+    float d = side * 0.95;
 
+    // ART AND CREATIVITY: the light moves from the top point of the diamond to the bottom point, then starts again.
+    float fall = (frameCount * 0.008 + phase / TWO_PI) % 1;
+    float lightY = y - d + fall * 2 * d;
+
+    // LOOPS: each part of the day is one band of layered glow, and a band shines brighter while the light passes through it.
     blendMode(ADD);
     rectMode(CENTER);
     noStroke();
-    int layers = 16;
-    fill(tint, 4 + level * 26);
-    for (int k = 0; k < layers; k = k + 1)
+    float bandH = side / parts.length;
+    int layers = 12;
+    for (int k = 0; k < parts.length; k = k + 1)
     {
-      float s = side * (1 - k * 1.0 / layers);
-      rect(x, y, s, s);
+      float bandY = y - side / 2 + bandH * (k + 0.5);
+      float near = max(0, 1 - abs(lightY - bandY) / bandH);
+      float lv = min(1, level[k] * pulse + extra + 0.35 * near);
+      color bandTint = lerpColor(color(70, 20, 140), color(235, 150, 255), lv);
+      fill(bandTint, 6 + lv * 30);
+      for (int j = 0; j < layers; j = j + 1)
+      {
+        float f = 1 - j * 1.0 / layers;
+        rect(x, bandY, side * f, bandH * f);
+      }
+    }
+
+    // LOOPS: the light is a line that stays inside the diamond shape, with a fading trail above it.
+    for (int s = 0; s < 8; s = s + 1)
+    {
+      float ty = lightY - s * 3;
+      float halfWidth = d - abs(ty - y);
+      if (halfWidth > 0)
+      {
+        float fade = 1 - s / 8.0;
+        stroke(235, 150, 255, (60 + 150 * boxLevel) * fade);
+        strokeWeight(2);
+        line(x - halfWidth, ty, x + halfWidth, ty);
+      }
     }
     blendMode(BLEND);
 
     noFill();
-    stroke(255, 230, 255, 90 + level * 120);
+    stroke(255, 230, 255, 90 + boxLevel * 120);
     strokeWeight(1.5);
     rect(x, y, side, side, 6);
 
-    stroke(tint, 120 + level * 135);
-    float d = side * 0.95;
+    stroke(tint, 120 + boxLevel * 135);
     quad(x, y - d, x + d, y, x, y + d, x - d, y);
 
     strokeWeight(1);
-    stroke(tint, 60 + level * 150);
+    stroke(tint, 60 + boxLevel * 150);
     for (int k = 0; k < sparkLength.length; k = k + 1)
     {
       float angle = TWO_PI * k / sparkLength.length;
       float x1 = x + cos(angle) * d;
       float y1 = y + sin(angle) * d;
-      float x2 = x + cos(angle) * (d + sparkLength[k] * level);
-      float y2 = y + sin(angle) * (d + sparkLength[k] * level);
+      float x2 = x + cos(angle) * (d + sparkLength[k] * boxLevel);
+      float y2 = y + sin(angle) * (d + sparkLength[k] * boxLevel);
       line(x1, y1, x2, y2);
     }
   }
