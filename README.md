@@ -1,14 +1,14 @@
 # Dear-Data-100-Assignment
 //IN1007 Creative Coding sketches and Dear Data 100 data
-// Dear Data 100 | Week 6 sketch: each new day is split into morning, afternoon and evening, and a light falls down through the diamond. To help create a digital effect
-// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 6 (placeholder numbers), 40 data items.
+// Dear Data 100 | Week 7 sketch: the diamond edge is now frozen, and a light beats around it like a heartbeat.
+// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 7 (placeholder numbers), 55 data items.
 // Inspiration: Generative Design by Bohnacker, Gross, Laub and Lazzeroni
 // (http://www.generative-gestaltung.de/2/), especially the glowing line work of P_2_2_4_01.
 
 // MEDIA (sounds): loads the Sound library so the sketch can make noise.
 import processing.sound.*;
 
-// DATA: weeks 1 to 5 have one value per day, and week 6 has three values per day (morning, afternoon, evening).
+// DATA: weeks 1 to 5 have one value per day, and weeks 6 and 7 have three values per day (morning, afternoon, evening).
 String[] dayNames = {"Mon", "Tue", "Wed", "Thu", "Fri"};
 String[] partNames = {"morning", "afternoon", "evening"};
 float[][] minutes = {
@@ -17,7 +17,8 @@ float[][] minutes = {
   {22}, {58}, {152}, {69}, {41},
   {14}, {66}, {119}, {55}, {72},
   {18}, {49}, {144}, {61}, {67},
-  {25, 120, 85}, {40, 150, 95}, {35, 165, 110}, {30, 140, 100}, {20, 130, 90}
+  {25, 120, 85}, {40, 150, 95}, {35, 165, 110}, {30, 140, 100}, {20, 130, 90},
+  {8, 12, 15}, {5, 145, 95}, {30, 155, 105}, {25, 135, 120}, {12, 150, 20}
 };
 
 // VARIABLES: these store the settings and the things the sketch needs to remember.
@@ -110,13 +111,13 @@ void draw()
   fill(210, 200, 240);
   textAlign(LEFT, CENTER);
   textSize(18);
-  text("Time spent writing a book: weeks 1 to 6 (" + countItems() + " data items)", 30, 30);
+  text("Time spent writing a book: weeks 1 to 7 (" + countItems() + " data items)", 30, 30);
   textAlign(CENTER, CENTER);
   textSize(16);
   text(info, width / 2, height - 55);
   textAlign(LEFT, CENTER);
   textSize(12);
-  text("Week 6 boxes: top band morning, middle afternoon, bottom evening. Brighter purple means more minutes.", 30, height - 25);
+  text("Weeks 6 and 7: top band morning, middle afternoon, bottom evening. Brighter purple means more minutes.", 30, height - 25);
 }
 
 // INTERACTION: this runs once per mouse click, finds the box that was clicked and plays the thunder.
@@ -177,6 +178,23 @@ String formatTime(float m)
   return mins + "m";
 }
 
+// METHODS: these two methods find the x and y of a point that is t of the way around the diamond (0 top, 1 right, 2 bottom, 3 left, 4 back to the top).
+float diamondX(float cx, float d, float t)
+{
+  float[] px = {cx, cx + d, cx, cx - d};
+  int a = int(t) % 4;
+  int b = (a + 1) % 4;
+  return lerp(px[a], px[b], t - int(t));
+}
+
+float diamondY(float cy, float d, float t)
+{
+  float[] py = {cy - d, cy, cy + d, cy};
+  int a = int(t) % 4;
+  int b = (a + 1) % 4;
+  return lerp(py[a], py[b], t - int(t));
+}
+
 // CLASSES AND OBJECTS: DayBox is the blueprint for one glowing box, and each object stores the minutes for one day.
 class DayBox
 {
@@ -219,7 +237,7 @@ class DayBox
     return abs(px - x) < side * 0.9 && abs(py - y) < side * 0.9;
   }
 
-  // DATA: this method gives the day, week and times of this box, for example "Tue, week 6: morning 40m, afternoon 2h 30m, evening 1h 35m".
+  // DATA: this method gives the day, week and times of this box, for example "Tue, week 7: morning 5m, afternoon 2h 25m, evening 1h 35m".
   String label()
   {
     String result = dayNames[index % 5] + ", week " + (index / 5 + 1) + ": ";
@@ -238,7 +256,7 @@ class DayBox
     return result;
   }
 
-  // ART AND CREATIVITY: this method draws the glowing bands, the falling light, the square, the diamond and the sparks.
+  // ART AND CREATIVITY: this method draws the glowing bands, the falling light, the square, the frozen diamond, the heartbeat and the sparks.
   void display(float extra)
   {
     float pulse = 0.85 + 0.15 * sin(frameCount * 0.04 + phase);
@@ -291,8 +309,27 @@ class DayBox
     strokeWeight(1.5);
     rect(x, y, side, side, 6);
 
-    stroke(tint, 120 + boxLevel * 135);
+    // ART AND CREATIVITY: the diamond edge is frozen, so it keeps one fixed colour and does not pulse.
+    stroke(120, 60, 200, 150);
     quad(x, y - d, x + d, y, x, y + d, x - d, y);
+
+    // ART AND CREATIVITY: a light travels around the frozen edge and swells on each beat like a heartbeat, with a fading trail behind it.
+    blendMode(ADD);
+    float t = (frameCount * 0.02 + phase / TWO_PI * 4) % 4;
+    float beat = pow(max(0, sin(frameCount * 0.12 + phase)), 6);
+    for (int s = 0; s < 12; s = s + 1)
+    {
+      float ts = t - s * 0.04;
+      if (ts < 0)
+      {
+        ts = ts + 4;
+      }
+      float fade = 1 - s / 12.0;
+      stroke(235, 150, 255, (90 + 165 * boxLevel) * fade);
+      strokeWeight((4 + 6 * beat) * fade);
+      point(diamondX(x, d, ts), diamondY(y, d, ts));
+    }
+    blendMode(BLEND);
 
     strokeWeight(1);
     stroke(tint, 60 + boxLevel * 150);
