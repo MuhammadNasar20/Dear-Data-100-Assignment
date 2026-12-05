@@ -30,7 +30,7 @@ float[][] minutes = {
 // VARIABLES: these store the settings and the things the sketch needs to remember.
 int itemCount;
 float gemSize = 26;
-float minGap = 85;
+float minGap = 80;
 float[] xs;
 float[] ys;
 DayGem[] gems;
@@ -66,7 +66,7 @@ void setup()
     while (!placed && tries < 5000)
     {
       x = random(100, width - 100);
-      y = random(110, height - 140);
+      y = random(120, height - 170);
       placed = isFarEnough(x, y, i);
       tries = tries + 1;
     }
@@ -141,13 +141,13 @@ void draw()
   fill(210, 200, 240);
   textAlign(LEFT, CENTER);
   textSize(18);
-  text("Time spent writing a book: weeks 1 to 9 (" + countItems() + " data items)", 30, 30);
+  text("Time spent writing a book: weeks 1 to 9 (" + countItems() + " data items)", 80, 80);
   textAlign(CENTER, CENTER);
   textSize(16);
-  text(info, width / 2, height - 55);
+  text(info, width / 2, height - 105);
   textAlign(LEFT, CENTER);
   textSize(12);
-  text("Each gem is one day. Cubes inside: morning at the top, afternoon in the middle, evening at the bottom. Brighter and faster spinning means more minutes.", 30, height - 25);
+  text("Each gem is one day. Cubes inside: morning at the top, afternoon in the middle, evening at the bottom. Brighter and faster spinning means more minutes.", 80, height - 80);
 }
 
 // INTERACTION: this runs once per mouse click, finds the gem that was clicked, plays the thunder and shakes the screen.
@@ -450,13 +450,13 @@ class LightningBolt
       edgeLength = height;
     }
     float u = 0;
-    float v = random(10, 30);
+    float v = random(12, 28);
     while (u < edgeLength)
     {
-      float nu = min(u + random(12, 22), edgeLength);
-      float nv = constrain(v + random(-10, 10), 6, 36);
+      float nu = min(u + random(6, 13), edgeLength);
+      float nv = constrain(v + random(-6, 6), 6, 34);
       segments.add(new float[] {u, v, nu, nv, 0});
-      if (random(1) < 0.35)
+      if (random(1) < 0.1)
       {
         addBranch(nu, nv, 1, edgeLength);
       }
@@ -473,14 +473,14 @@ class LightningBolt
     {
       dir = -1;
     }
-    int steps = int(random(3, 9 - level * 2));
-    float stepSize = 14.0 / level;
+    int steps = int(random(5, 14 - level * 3));
+    float stepSize = 9.0 / level;
     for (int i = 0; i < steps; i = i + 1)
     {
-      float nu = constrain(u + dir * random(stepSize * 0.6, stepSize * 1.2), 0, edgeLength);
-      float nv = constrain(v + random(-3, 12), 4, 70);
+      float nu = constrain(u + dir * random(stepSize * 0.5, stepSize * 1.3), 0, edgeLength);
+      float nv = constrain(v + random(-2, 6), 4, 60);
       segments.add(new float[] {u, v, nu, nv, level});
-      if (level < 3 && random(1) < 0.3)
+      if (level < 3 && random(1) < 0.18)
       {
         addBranch(nu, nv, level + 1, edgeLength);
       }
@@ -525,20 +525,11 @@ class LightningBolt
     flash = flash * 0.92;
   }
 
-  // ART AND CREATIVITY: a very wide soft bloom goes round the main bolt first, then every piece is drawn three times: a blue-violet glow, a violet middle and a white core.
+  // ART AND CREATIVITY: every piece is drawn three times, a blue-violet glow, a bright violet middle and a thin pale core, so it looks like the lightning picture.
   void display()
   {
     blendMode(ADD);
-    stroke(70, 40, 230, 20 * brightness);
-    strokeWeight(40);
-    for (int i = 0; i < segments.size(); i = i + 1)
-    {
-      float[] s = segments.get(i);
-      if (s[4] == 0)
-      {
-        line(screenX(s[0], s[1]), screenY(s[0], s[1]), screenX(s[2], s[3]), screenY(s[2], s[3]));
-      }
-    }
+    strokeCap(ROUND);
 
     // LOOPS: branches get thinner and softer the further out they are (level 0 main bolt, 1 branch, 2 and 3 twigs).
     for (int pass = 0; pass < 3; pass = pass + 1)
@@ -546,21 +537,21 @@ class LightningBolt
       for (int i = 0; i < segments.size(); i = i + 1)
       {
         float[] s = segments.get(i);
-        float thin = 1.0 / (1 + s[4] * 1.2);
+        float thin = 1.0 / (1 + s[4] * 1.5);
         if (pass == 0)
         {
-          stroke(80, 50, 255, 45 * brightness * thin);
-          strokeWeight(4 + 16 * thin);
+          stroke(110, 50, 255, 90 * brightness * thin);
+          strokeWeight(3 + 9 * thin);
         }
         if (pass == 1)
         {
-          stroke(130, 100, 255, 150 * brightness * thin);
-          strokeWeight(1 + 5 * thin);
+          stroke(145, 85, 255, 200 * brightness * thin);
+          strokeWeight(1 + 3 * thin);
         }
         if (pass == 2)
         {
-          stroke(235, 228, 255, 255 * brightness);
-          strokeWeight(0.6 + 2 * thin);
+          stroke(205, 185, 255, 255 * brightness * (0.4 + 0.6 * thin));
+          strokeWeight(0.5 + 1.5 * thin);
         }
         line(screenX(s[0], s[1]), screenY(s[0], s[1]), screenX(s[2], s[3]), screenY(s[2], s[3]));
       }
