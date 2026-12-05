@@ -1,17 +1,18 @@
 # Dear-Data-100-Assignment
-//IN1007 Creative Coding sketches and Dear Data 100 data
-// Dear Data 100 | Week 8 sketch: every day is now a see-through 3D gem that spins left and right, with glowing cubes inside for each part of the day.
-// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 8 (placeholder numbers), 70 data items.
+// IN1007 Creative Coding sketches and Dear Data 100 data
+// Dear Data 100 | Week 9 sketch: a still frame of blue-violet bramble lightning now glows around the edges of the screen, while the middle stays black.
+// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 9 (placeholder numbers), 85 data items.
 // Inspiration: Generative Design by Bohnacker, Gross, Laub and Lazzeroni
 // (http://www.generative-gestaltung.de/2/), especially the glowing line work of P_2_2_4_01.
 // 3D inspiration: Creative Coding lesson 14 (3D Graphics), section 7 "Pushing and Popping": the two spinning ellipsoids example,
-//3d inpiration from(https://www.pond5.com/stock-footage/item 156716173-sparkling-purple-round-cut-diamond-rotating-black-background?dd_referrer=https%3A%2F%2Fwww.google.com%2F)
 // where each object gets its own pushMatrix(), translate(), rotateY() and popMatrix().
+// 3D gem look inspired by: https://www.pond5.com/stock-footage/item/156716173-sparkling-purple-round-cut-diamond-rotating-black-background
+// Edge lightning inspired by purple neon lightning frame images (dreamstime.com); the flicker uses noise() from the Week 8 lecture.
 
 // MEDIA (sounds): loads the Sound library so the sketch can make noise.
 import processing.sound.*;
 
-// DATA: weeks 1 to 5 have one value per day, and weeks 6 to 8 have three values per day (morning, afternoon, evening).
+// DATA: weeks 1 to 5 have one value per day, and weeks 6 to 9 have three values per day (morning, afternoon, evening).
 String[] dayNames = {"Mon", "Tue", "Wed", "Thu", "Fri"};
 String[] partNames = {"morning", "afternoon", "evening"};
 float[][] minutes = {
@@ -22,7 +23,8 @@ float[][] minutes = {
   {18}, {49}, {144}, {61}, {67},
   {25, 120, 85}, {40, 150, 95}, {35, 165, 110}, {30, 140, 100}, {20, 130, 90},
   {8, 12, 15}, {5, 145, 95}, {30, 155, 105}, {25, 135, 120}, {12, 150, 20},
-  {10, 25, 40}, {20, 120, 60}, {35, 160, 90}, {15, 45, 30}, {25, 130, 70}
+  {10, 25, 40}, {20, 120, 60}, {35, 160, 90}, {15, 45, 30}, {25, 130, 70},
+  {5, 15, 35}, {30, 90, 45}, {40, 170, 115}, {20, 140, 80}, {10, 110, 25}
 };
 
 // VARIABLES: these store the settings and the things the sketch needs to remember.
@@ -35,6 +37,7 @@ DayGem[] gems;
 int activeIndex = -1;
 float glow = 0;
 float shake = 0;
+LightningBolt[] bolts;
 
 // MEDIA (sounds): these are the sound makers and their envelopes (how each sound starts and fades).
 WhiteNoise crack;
@@ -62,8 +65,8 @@ void setup()
 
     while (!placed && tries < 5000)
     {
-      x = random(90, width - 90);
-      y = random(100, height - 130);
+      x = random(100, width - 100);
+      y = random(110, height - 140);
       placed = isFarEnough(x, y, i);
       tries = tries + 1;
     }
@@ -76,6 +79,13 @@ void setup()
   for (int i = 0; i < itemCount; i = i + 1)
   {
     gems[i] = new DayGem(xs[i], ys[i], gemSize, minutes[i], i);
+  }
+
+  // CLASSES AND OBJECTS: this makes 4 lightning bolts, one along each edge of the screen (0 top, 1 right, 2 bottom, 3 left).
+  bolts = new LightningBolt[4];
+  for (int i = 0; i < bolts.length; i = i + 1)
+  {
+    bolts[i] = new LightningBolt(i);
   }
 
   // MEDIA (sounds): this creates the two sounds and their envelopes ready to be played.
@@ -96,6 +106,13 @@ void draw()
   // 3D GRAPHICS: while shake is above zero the whole scene moves by a small random amount, which makes the screen shake.
   pushMatrix();
   translate(random(-shake, shake), random(-shake, shake), 0);
+
+  // ART AND CREATIVITY: the lightning is drawn first so the gems sit on top of it.
+  for (int i = 0; i < bolts.length; i = i + 1)
+  {
+    bolts[i].update();
+    bolts[i].display();
+  }
 
   // DECISIONS: if the mouse is over a gem it gets brighter and its details show at the bottom.
   for (int i = 0; i < gems.length; i = i + 1)
@@ -124,7 +141,7 @@ void draw()
   fill(210, 200, 240);
   textAlign(LEFT, CENTER);
   textSize(18);
-  text("Time spent writing a book: weeks 1 to 8 (" + countItems() + " data items)", 30, 30);
+  text("Time spent writing a book: weeks 1 to 9 (" + countItems() + " data items)", 30, 30);
   textAlign(CENTER, CENTER);
   textSize(16);
   text(info, width / 2, height - 55);
@@ -144,6 +161,10 @@ void mousePressed()
       glow = 1;
       shake = 6 + 10 * gems[i].intensity;
       playThunder(gems[i].intensity);
+      for (int j = 0; j < bolts.length; j = j + 1)
+      {
+        bolts[j].flash = gems[i].intensity;
+      }
     }
   }
 }
@@ -398,5 +419,152 @@ class DayGem
       float y2 = cy + sin(angle) * (d + sparkLength[k] * gemLevel);
       line(x1, y1, x2, y2);
     }
+  }
+}
+
+// CLASSES AND OBJECTS: LightningBolt is the blueprint for one still bolt of bramble lightning that runs the whole length of one edge and never reaches the middle.
+class LightningBolt
+{
+  int edge;
+  ArrayList<float[]> segments;
+  float seed;
+  float brightness;
+  float flash;
+
+  // CLASSES AND OBJECTS: the constructor remembers which edge the bolt lives on and builds its shape once, so it stays still.
+  LightningBolt(int edge)
+  {
+    this.edge = edge;
+    this.seed = random(1000);
+    this.flash = 0;
+    this.segments = new ArrayList<float[]>();
+    build();
+  }
+
+  // LOOPS: this method builds the main zig-zag from one corner to the other; u is the distance along the edge and v is how far in from the edge.
+  void build()
+  {
+    float edgeLength = width;
+    if (edge == 1 || edge == 3)
+    {
+      edgeLength = height;
+    }
+    float u = 0;
+    float v = random(10, 30);
+    while (u < edgeLength)
+    {
+      float nu = min(u + random(12, 22), edgeLength);
+      float nv = constrain(v + random(-10, 10), 6, 36);
+      segments.add(new float[] {u, v, nu, nv, 0});
+      if (random(1) < 0.35)
+      {
+        addBranch(nu, nv, 1, edgeLength);
+      }
+      u = nu;
+      v = nv;
+    }
+  }
+
+  // METHODS: this method grows a branch, and it calls itself to grow smaller branches off it, which makes the bramble look (level 1 branch, 2 and 3 twigs).
+  void addBranch(float u, float v, int level, float edgeLength)
+  {
+    float dir = 1;
+    if (random(1) < 0.5)
+    {
+      dir = -1;
+    }
+    int steps = int(random(3, 9 - level * 2));
+    float stepSize = 14.0 / level;
+    for (int i = 0; i < steps; i = i + 1)
+    {
+      float nu = constrain(u + dir * random(stepSize * 0.6, stepSize * 1.2), 0, edgeLength);
+      float nv = constrain(v + random(-3, 12), 4, 70);
+      segments.add(new float[] {u, v, nu, nv, level});
+      if (level < 3 && random(1) < 0.3)
+      {
+        addBranch(nu, nv, level + 1, edgeLength);
+      }
+      u = nu;
+      v = nv;
+    }
+  }
+
+  // METHODS: these two methods turn a point on the edge (u, v) into a real x and y on the screen.
+  float screenX(float pu, float pv)
+  {
+    if (edge == 1)
+    {
+      return width - pv;
+    }
+    if (edge == 3)
+    {
+      return pv;
+    }
+    return pu;
+  }
+
+  float screenY(float pu, float pv)
+  {
+    if (edge == 0)
+    {
+      return pv;
+    }
+    if (edge == 2)
+    {
+      return height - pv;
+    }
+    return pu;
+  }
+
+  // ART AND CREATIVITY: noise() makes the glow go bright then dim then bright again at random, but it never drops below 60 percent so the bolt never disappears.
+  void update()
+  {
+    float n = noise(seed + frameCount * 0.03);
+    brightness = 0.6 + 0.4 * n;
+    brightness = max(brightness, flash);
+    flash = flash * 0.92;
+  }
+
+  // ART AND CREATIVITY: a very wide soft bloom goes round the main bolt first, then every piece is drawn three times: a blue-violet glow, a violet middle and a white core.
+  void display()
+  {
+    blendMode(ADD);
+    stroke(70, 40, 230, 20 * brightness);
+    strokeWeight(40);
+    for (int i = 0; i < segments.size(); i = i + 1)
+    {
+      float[] s = segments.get(i);
+      if (s[4] == 0)
+      {
+        line(screenX(s[0], s[1]), screenY(s[0], s[1]), screenX(s[2], s[3]), screenY(s[2], s[3]));
+      }
+    }
+
+    // LOOPS: branches get thinner and softer the further out they are (level 0 main bolt, 1 branch, 2 and 3 twigs).
+    for (int pass = 0; pass < 3; pass = pass + 1)
+    {
+      for (int i = 0; i < segments.size(); i = i + 1)
+      {
+        float[] s = segments.get(i);
+        float thin = 1.0 / (1 + s[4] * 1.2);
+        if (pass == 0)
+        {
+          stroke(80, 50, 255, 45 * brightness * thin);
+          strokeWeight(4 + 16 * thin);
+        }
+        if (pass == 1)
+        {
+          stroke(130, 100, 255, 150 * brightness * thin);
+          strokeWeight(1 + 5 * thin);
+        }
+        if (pass == 2)
+        {
+          stroke(235, 228, 255, 255 * brightness);
+          strokeWeight(0.6 + 2 * thin);
+        }
+        line(screenX(s[0], s[1]), screenY(s[0], s[1]), screenX(s[2], s[3]), screenY(s[2], s[3]));
+      }
+    }
+    blendMode(BLEND);
   }
 }
