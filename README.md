@@ -1,7 +1,7 @@
 # Dear-Data-100-Assignment
 // IN1007 Creative Coding sketches and Dear Data 100 data
-// Dear Data 100 | Week 9 sketch: a still frame of blue-violet bramble lightning now glows around the edges of the screen, while the middle stays black.
-// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 9 (placeholder numbers), 85 data items.
+// Dear Data 100 | Week 10 final sketch: all 100 data items shown as spinning 3D gems inside a frame of blue-violet bramble lightning.
+// Data: minutes spent writing a book, Monday to Friday, weeks 1 to 10 (placeholder numbers), 100 data items.
 // Inspiration: Generative Design by Bohnacker, Gross, Laub and Lazzeroni
 // (http://www.generative-gestaltung.de/2/), especially the glowing line work of P_2_2_4_01.
 // 3D inspiration: Creative Coding lesson 14 (3D Graphics), section 7 "Pushing and Popping": the two spinning ellipsoids example,
@@ -12,7 +12,7 @@
 // MEDIA (sounds): loads the Sound library so the sketch can make noise.
 import processing.sound.*;
 
-// DATA: weeks 1 to 5 have one value per day, and weeks 6 to 9 have three values per day (morning, afternoon, evening).
+// DATA: weeks 1 to 5 have one value per day, and weeks 6 to 10 have three values per day (morning, afternoon, evening).
 String[] dayNames = {"Mon", "Tue", "Wed", "Thu", "Fri"};
 String[] partNames = {"morning", "afternoon", "evening"};
 float[][] minutes = {
@@ -24,7 +24,8 @@ float[][] minutes = {
   {25, 120, 85}, {40, 150, 95}, {35, 165, 110}, {30, 140, 100}, {20, 130, 90},
   {8, 12, 15}, {5, 145, 95}, {30, 155, 105}, {25, 135, 120}, {12, 150, 20},
   {10, 25, 40}, {20, 120, 60}, {35, 160, 90}, {15, 45, 30}, {25, 130, 70},
-  {5, 15, 35}, {30, 90, 45}, {40, 170, 115}, {20, 140, 80}, {10, 110, 25}
+  {5, 15, 35}, {30, 90, 45}, {40, 170, 115}, {20, 140, 80}, {10, 110, 25},
+  {15, 60, 50}, {35, 135, 100}, {45, 155, 120}, {20, 125, 85}, {10, 95, 30}
 };
 
 // VARIABLES: these store the settings and the things the sketch needs to remember.
@@ -141,7 +142,7 @@ void draw()
   fill(210, 200, 240);
   textAlign(LEFT, CENTER);
   textSize(18);
-  text("Time spent writing a book: weeks 1 to 9 (" + countItems() + " data items)", 80, 80);
+  text("Time spent writing a book: weeks 1 to 10 (" + countItems() + " data items)", 80, 80);
   textAlign(CENTER, CENTER);
   textSize(16);
   text(info, width / 2, height - 105);
